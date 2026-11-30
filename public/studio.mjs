@@ -211,18 +211,29 @@ $('session').onsubmit = async event => {
   tell(note || (chosen.length < 4 ? 'Add more photos and regenerate for a four- or five-photo collage.' : ''));
 };
 const filename = () => draft.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'gdg-recap';
-$('download').onclick = () => canvas.toBlob(blob => {
-  if (!blob) return;
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename() + '.png';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}, 'image/png');
+$('download').onclick = () => {
+  if (window.GDGAndroid) {
+    const encoded = canvas.toDataURL('image/png').split(',')[1];
+    window.GDGAndroid.savePng(filename() + '.png', encoded);
+    return;
+  }
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename() + '.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }, 'image/png');
+};
 document.querySelectorAll('[data-copy]').forEach(button => button.onclick = async () => {
   const field = $(button.dataset.copy);
-  try { await navigator.clipboard.writeText(field.value); tell('Copied.'); }
+  try {
+    if (window.GDGAndroid) window.GDGAndroid.copyText(field.value);
+    else await navigator.clipboard.writeText(field.value);
+    tell('Copied.');
+  }
   catch { field.focus(); field.select(); tell('Text selected. Use your device’s copy command.'); }
 });
 const db = new Promise((resolve,reject) => {

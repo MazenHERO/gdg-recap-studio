@@ -2,6 +2,15 @@
 
 Upload a session album, generate a four- or five-photo collage, adjust the chosen photos, and download a 1080 × 1350 PNG. The app also produces editable social and WhatsApp copy.
 
+## Downloads
+
+- [Windows EXE](https://github.com/MazenHERO/gdg-recap-studio/releases/latest/download/GDG_Recap_Studio.exe)
+- [Android APK](https://github.com/MazenHERO/gdg-recap-studio/releases/latest/download/GDG_Recap_Studio_Android.apk)
+
+On Android 7.0 or newer, open the downloaded APK and allow your browser or file manager to install it if prompted. Open GDG Recap Studio from the app drawer, pick the session photos, and use Download PNG to choose where to save your collage. The installed app keeps its history on the device and works without a connection.
+
+To build the Android APK, use JDK 17 and Android SDK Platform 35 with Build Tools 35.0.0, then run `bash android/build.sh`. Without configured signing secrets, CI creates a temporary signing key. An APK signed with a different key requires uninstalling the previous build before installing it, which clears its local history. For a stable signing key, set the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, and `ANDROID_KEY_ALIAS` before distributing a build.
+
 ## Windows executable
 
 Open GDG_Recap_Studio.exe and keep its small launcher window open while editing in your browser. The executable serves the bundled app on your computer and needs no Python or Node installation. It uses the Windows .NET Framework. Recap history in this version belongs to this browser on this device.
