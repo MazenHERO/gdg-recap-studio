@@ -43,3 +43,10 @@ export function captions({title, highlight, resource}) {
     whatsapp: [`📸 Here’s the recap from ${title}!`, highlight, 'Thanks for joining us.', resource && `Resources: ${resource}`].filter(Boolean).join('\n')
   };
 }
+
+export function cropWindow(imageWidth, imageHeight, frameWidth, frameHeight, zoom = 100, x = 50, y = 50) {
+  const scale = Math.max(frameWidth / imageWidth, frameHeight / imageHeight) * zoom / 100;
+  const width = Math.min(imageWidth, frameWidth / scale);
+  const height = Math.min(imageHeight, frameHeight / scale);
+  return { x: (imageWidth - width) * x / 100, y: (imageHeight - height) * y / 100, width, height };
+}

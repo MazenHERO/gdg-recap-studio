@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {captions,scorePixels,selectPhotos,slots} from './public/selection.mjs';
+import {captions,scorePixels,selectPhotos,slots,cropWindow} from './public/selection.mjs';
 import worker from './worker.mjs';
 const photo = (id,quality,signature) => ({id,quality,signature});
 test('auto selects distinct shots before near duplicates', () => {
@@ -41,4 +41,18 @@ test('shared recap round-trip requires the team code', async () => {
   assert.equal(list[0].title,'Docker');
   assert.equal((await call(key)).status,401);
   assert.equal((await (await call(key,{headers})).json()).image,record.image);
+});
+
+test('crop reaches both horizontal edges after zooming a portrait photo', () => {
+  const fitted = cropWindow(600, 900, 1008, 704, 100, 0, 50);
+  assert.equal(fitted.width, 600);
+  const left = cropWindow(600, 900, 1008, 704, 115, 0, 50);
+  const right = cropWindow(600, 900, 1008, 704, 115, 100, 50);
+  assert.equal(left.x, 0);
+  assert.ok(right.x > 70);
+  assert.equal(right.x + right.width, 600);
+  const top = cropWindow(1600, 900, 1008, 704, 115, 50, 0);
+  const bottom = cropWindow(1600, 900, 1008, 704, 115, 50, 100);
+  assert.equal(top.y, 0);
+  assert.equal(bottom.y + bottom.height, 900);
 });

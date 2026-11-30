@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <title>GDG Recap Studio</title><link rel="icon" href="./gdg-mark.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="./studio.css">
 <script type="module" src="./studio.mjs"></script>
 </head>
@@ -38,8 +40,8 @@
 <div id="result" hidden>
 <label>Photo to edit<select id="slot"></select></label>
 <div id="photo-tools"><div class="fields"><label>Swap photo<select id="swap"></select></label><button id="featured" class="quiet" type="button">Make featured</button></div>
-<div class="fields"><label>Horizontal crop<input id="crop-x" type="range" min="0" max="100" value="50"></label><label>Vertical crop<input id="crop-y" type="range" min="0" max="100" value="50"></label></div></div>
-<div class="actions"><button id="download" class="primary">Download PNG</button><button id="save" class="quiet">Save to history</button></div>
+<div class="fields"><label>Horizontal crop<input id="crop-x" type="range" min="0" max="100" value="50"></label><label>Vertical crop<input id="crop-y" type="range" min="0" max="100" value="50"></label></div><label>Zoom <output id="crop-zoom-value" for="crop-zoom">100%</output><input id="crop-zoom" type="range" min="100" max="220" value="100"></label></div>
+<div class="actions"><button id="download" class="primary">Download PNG</button><button id="share-png" class="quiet" hidden>Share PNG</button><button id="save" class="quiet">Save to history</button></div>
 <label>Social caption<textarea id="social" rows="4" maxlength="2000"></textarea></label><button class="quiet copy" data-copy="social">Copy social caption</button>
 <label>WhatsApp message<textarea id="whatsapp" rows="4" maxlength="2000"></textarea></label><button class="quiet copy" data-copy="whatsapp">Copy WhatsApp message</button>
 </div>

@@ -1,4 +1,4 @@
-import { scorePixels, selectPhotos, slots, captions } from './selection.mjs';
+import { scorePixels, selectPhotos, slots, captions, cropWindow } from './selection.mjs';
 const $ = id => document.getElementById(id);
 const canvas = $('art');
 let photos = [];
@@ -99,16 +99,14 @@ function draw() {
   ctx.fillRect(0, 0, 1080, 1350);
   if (savedImage) { ctx.drawImage(savedImage, 0, 0, 1080, 1350); return; }
   slots(chosen.length).forEach(([x,y,w,h], index) => {
-    const {photo, cropX, cropY} = chosen[index];
+    const {photo, cropX, cropY, zoom} = chosen[index];
     const img = photo.img;
-    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    const width = w / scale;
-    const height = h / scale;
+    const crop = cropWindow(img.naturalWidth, img.naturalHeight, w, h, zoom, cropX, cropY);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(x,y,w,h,16);
     ctx.clip();
-    ctx.drawImage(img, (img.naturalWidth-width)*cropX/100, (img.naturalHeight-height)*cropY/100, width,height,x,y,w,h);
+    ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, x, y, w, h);
     ctx.restore();
   });
   ['#4285f4','#ea4335','#fbbc04','#34a853'].forEach((color,index) => {
@@ -149,6 +147,9 @@ function controls(reset = false) {
   $('featured').disabled = index === 0;
   $('crop-x').value = chosen[index].cropX;
   $('crop-y').value = chosen[index].cropY;
+  const zoom = chosen[index].zoom;
+  $('crop-zoom').value = zoom;
+  $('crop-zoom-value').value = zoom + '%';
 }
 function show(result) {
   $('empty').hidden = true;
@@ -161,7 +162,7 @@ function show(result) {
   controls(true);
   draw();
 }
-const makeSlot = photo => ({photo,cropX:50,cropY:50});
+const makeSlot = photo => ({photo,cropX:50,cropY:50,zoom:100});
 $('slot').onchange = () => controls();
 $('swap').onchange = event => {
   const photo = photos.find(entry => entry.id === event.target.value);
@@ -176,9 +177,29 @@ $('featured').onclick = () => {
   controls(true);
   draw();
 };
-for (const [id, key] of [['crop-x','cropX'], ['crop-y','cropY']]) {
-  $(id).oninput = event => { chosen[Number($('slot').value)][key] = Number(event.target.value); draw(); };
+for (const [id, key, dimension] of [['crop-x','cropX','width'], ['crop-y','cropY','height']]) {
+  $(id).oninput = event => {
+    const index = Number($('slot').value);
+    const tile = chosen[index];
+    const {naturalWidth, naturalHeight} = tile.photo.img;
+    const image = {width:naturalWidth, height:naturalHeight};
+    const [, , width, height] = slots(chosen.length)[index];
+    const crop = cropWindow(naturalWidth, naturalHeight, width, height, tile.zoom);
+    tile[key] = Number(event.target.value);
+    if (tile[key] !== 50 && image[dimension] - crop[dimension] < 1) {
+      tile.zoom = 115;
+      $('crop-zoom').value = tile.zoom;
+      $('crop-zoom-value').value = tile.zoom + '%';
+    }
+    draw();
+  };
 }
+$('crop-zoom').oninput = event => {
+  const tile = chosen[Number($('slot').value)];
+  tile.zoom = Number(event.target.value);
+  $('crop-zoom-value').value = tile.zoom + '%';
+  draw();
+};
 $('session').onsubmit = async event => {
   event.preventDefault();
   if (busy) return;
@@ -211,6 +232,28 @@ $('session').onsubmit = async event => {
   tell(note || (chosen.length < 4 ? 'Add more photos and regenerate for a four- or five-photo collage.' : ''));
 };
 const filename = () => draft.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'gdg-recap';
+const sharePNG = $('share-png');
+if (!window.GDGAndroid && navigator.share && navigator.canShare) {
+  sharePNG.hidden = false;
+  sharePNG.onclick = async () => {
+    try {
+      const encoded = canvas.toDataURL('image/png').split(',')[1];
+      const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+      const file = new File([bytes], filename() + '.png', {type:'image/png'});
+      if (!navigator.canShare({files:[file]})) {
+        tell('Use Download PNG to save this image.');
+        return;
+      }
+      await navigator.share({files:[file]});
+    } catch (error) {
+      if (error.name !== 'AbortError') tell('Use Download PNG to save this image.');
+    }
+  };
+}
+
+if (location.protocol === 'https:' && !window.GDGAndroid && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 $('download').onclick = () => {
   if (window.GDGAndroid) {
     const encoded = canvas.toDataURL('image/png').split(',')[1];

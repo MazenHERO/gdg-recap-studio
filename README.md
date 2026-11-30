@@ -11,6 +11,12 @@ On Android 7.0 or newer, open the downloaded APK and allow your browser or file 
 
 To build the Android APK, use JDK 17 and Android SDK Platform 35 with Build Tools 35.0.0, then run `bash android/build.sh`. Without configured signing secrets, CI creates a temporary signing key. An APK signed with a different key requires uninstalling the previous build before installing it, which clears its local history. For a stable signing key, set the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, and `ANDROID_KEY_ALIAS` before distributing a build.
 
+## iPhone and iPad
+
+The iOS edition is an installable web app. Open the HTTPS deployment in Safari, choose **Share → Add to Home Screen**, enable **Open as Web App** if shown, and tap **Add**. Use **Share PNG** to send a collage or save it to Photos or Files. Recap history is stored on the device. After the first successful online visit, the app shell is also available offline.
+
+To host the standalone web edition, serve the `public/` directory over HTTPS. The web app uses local processing and history by default. A deployment with the existing worker can enable the optional shared history and GPT features.
+
 ## Windows executable
 
 Open GDG_Recap_Studio.exe and keep its small launcher window open while editing in your browser. The executable serves the bundled app on your computer and needs no Python or Node installation. It uses the Windows .NET Framework. Recap history in this version belongs to this browser on this device.
