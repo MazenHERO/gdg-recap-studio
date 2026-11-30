@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('art');
 let photos = [];
 let chosen = [];
+let activePhoto = 0;
 let draft;
 let savedImage;
 let busy = false;
@@ -94,7 +95,7 @@ $('drop').ondrop = event => {
   addPhotos(Array.from(event.dataTransfer.files));
 };
 function draw() {
-  const frame = canvas.parentElement;
+  const frame = canvas.closest('.canvas-frame');
   const thumbnail = !savedImage && chosen[0]?.photo.thumb;
   const backdrop = thumbnail ? `url("${thumbnail}")` : 'none';
   if (frame.style.getPropertyValue('--stage-image') !== backdrop) {
@@ -143,23 +144,57 @@ function draw() {
   ctx.textAlign = 'left';
 }
 $('export-logo').addEventListener('load', () => { if (draft && !savedImage) draw(); });
-function controls(reset = false) {
-  const index = reset ? 0 : Number($('slot').value);
-  $('slot').replaceChildren(...chosen.map(({photo}, i) => option(i, (i ? `Photo ${i+1}` : 'Featured') + ' · ' + photo.name)));
-  $('slot').value = index;
-  if (!chosen[index]) return;
-  $('swap').replaceChildren(option('', 'Choose a replacement'), ...photos.filter(photo => !chosen.some(slot => slot.photo === photo)).map(photo => option(photo.id,photo.name)));
+function selectPhoto(index) {
+  if (!chosen[index] || savedImage || index === activePhoto) return;
+  activePhoto = index;
+  controls();
+}
+
+function renderPhotoTargets() {
+  const targets = $('photo-targets');
+  targets.hidden = Boolean(savedImage);
+  targets.replaceChildren();
+  if (savedImage) return;
+  slots(chosen.length).forEach(([x, y, width, height], index) => {
+    const target = document.createElement('button');
+    target.type = 'button';
+    target.className = 'photo-target';
+    target.dataset.photoIndex = index;
+    target.setAttribute('aria-label', index ? 'Edit photo ' + (index + 1) : 'Edit featured photo');
+    Object.assign(target.style, {
+      left: (x / canvas.width * 100) + '%',
+      top: (y / canvas.height * 100) + '%',
+      width: (width / canvas.width * 100) + '%',
+      height: (height / canvas.height * 100) + '%'
+    });
+    target.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') selectPhoto(index);
+    });
+    target.addEventListener('focus', () => selectPhoto(index));
+    target.addEventListener('click', () => selectPhoto(index));
+    targets.append(target);
+  });
+}
+
+function controls() {
+  const tile = chosen[activePhoto];
+  if (!tile || savedImage) return;
+  $('current-photo').textContent = activePhoto ? 'Editing photo ' + (activePhoto + 1) : 'Editing featured photo';
+  for (const target of $('photo-targets').children) {
+    target.setAttribute('aria-pressed', String(Number(target.dataset.photoIndex) === activePhoto));
+  }
+  $('swap').replaceChildren(option('', 'Choose replacement'), ...photos.filter(photo => !chosen.some(slot => slot.photo === photo)).map(photo => option(photo.id,photo.name)));
   $('swap').disabled = $('swap').options.length === 1 || busy;
-  $('featured').disabled = index === 0;
-  $('crop-x').value = chosen[index].cropX;
-  $('crop-y').value = chosen[index].cropY;
-  const zoom = chosen[index].zoom;
-  $('crop-zoom').value = zoom;
-  $('crop-zoom-value').value = zoom + '%';
+  $('featured').disabled = activePhoto === 0;
+  $('crop-x').value = tile.cropX;
+  $('crop-y').value = tile.cropY;
+  $('crop-zoom').value = tile.zoom;
+  $('crop-zoom-value').value = tile.zoom + '%';
 }
 function show(result) {
   $('empty').hidden = true;
   canvas.hidden = false;
+  document.getElementById("preview-art").hidden = false;
   $('result').hidden = false;
   const editing = !savedImage;
   $('photo-editor').hidden = !editing;
@@ -168,27 +203,29 @@ function show(result) {
   $('badge').textContent = savedImage ? 'Saved recap' : `${chosen.length}-photo collage`;
   $('social').value = result.social;
   $('whatsapp').value = result.whatsapp;
-  controls(true);
+  activePhoto = 0;
+  renderPhotoTargets();
+  controls();
   draw();
 }
 const makeSlot = photo => ({photo,cropX:50,cropY:50,zoom:100});
-$('slot').onchange = () => controls();
 $('swap').onchange = event => {
   const photo = photos.find(entry => entry.id === event.target.value);
   if (!photo) return;
-  chosen[Number($('slot').value)] = makeSlot(photo);
+  chosen[activePhoto] = makeSlot(photo);
   controls();
   draw();
 };
 $('featured').onclick = () => {
-  const index = Number($('slot').value);
+  const index = activePhoto;
   [chosen[0], chosen[index]] = [chosen[index], chosen[0]];
-  controls(true);
+  activePhoto = 0;
+  controls();
   draw();
 };
 for (const [id, key, dimension] of [['crop-x','cropX','width'], ['crop-y','cropY','height']]) {
   $(id).oninput = event => {
-    const index = Number($('slot').value);
+    const index = activePhoto;
     const tile = chosen[index];
     const {naturalWidth, naturalHeight} = tile.photo.img;
     const image = {width:naturalWidth, height:naturalHeight};
@@ -204,7 +241,7 @@ for (const [id, key, dimension] of [['crop-x','cropX','width'], ['crop-y','cropY
   };
 }
 $('crop-zoom').oninput = event => {
-  const tile = chosen[Number($('slot').value)];
+  const tile = chosen[activePhoto];
   tile.zoom = Number(event.target.value);
   $('crop-zoom-value').value = tile.zoom + '%';
   draw();
