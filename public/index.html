@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>GDG Recap Studio</title><link rel="icon" href="./gdg-mark.png">
+<link rel="stylesheet" href="./studio.css">
+<script type="module" src="./studio.mjs"></script>
+</head>
+<body>
+<header><a class="brand" href="./"><img class="mark" src="./gdg-mark.png" alt=""> GDG <span>Recap Studio</span></a><button id="history" class="quiet">Recap history</button></header>
+<main>
+<section class="intro"><div class="spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>Make a session recap.</h1><p>Upload the session album and turn its best moments into one branded collage.</p></section>
+<div class="workspace">
+<section class="panel input-panel" aria-labelledby="session-heading">
+<h2 id="session-heading">Session details</h2>
+<form id="session">
+<label>Session name<input id="title" required maxlength="85" placeholder="e.g. Build with Docker"></label>
+<div class="fields"><label>Session date<input id="date" type="date" required></label><label>Your name<input id="author" maxlength="60" placeholder="Optional"></label></div>
+<label>Session highlight<input id="highlight" maxlength="220" placeholder="What did attendees do or learn?"></label>
+<label>Slides or resources link<input id="resource" type="url" maxlength="450" placeholder="Optional"></label>
+<div class="upload" id="drop"><label for="files"><span class="upload-icon" aria-hidden="true">+</span><strong>Add session photos</strong><span>Choose files or drop them here</span></label><input id="files" type="file" accept="image/*" multiple aria-label="Add session photos"></div>
+<p id="photo-count" class="hint">Add at least 4 photos for a full collage.</p>
+<div id="photos" class="photos"></div>
+<label>Collage size<select id="count"><option value="auto">Auto � 4 or 5 photos</option><option value="4">4 photos</option><option value="5">5 photos</option></select></label>
+<label class="check" id="ai-label" hidden><input type="checkbox" id="use-ai"> Use GPT to select photos and draft copy</label>
+<button class="primary" id="generate">Generate recap</button>
+</form>
+</section>
+<section class="panel preview-panel" aria-labelledby="preview-heading">
+<div class="panel-heading"><h2 id="preview-heading">Recap preview</h2><span id="badge">Awaiting photos</span></div>
+<div class="canvas-frame">
+<div id="empty"><div class="mock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong>Your collage will appear here</strong><span>Review the photos and captions before sharing.</span></div>
+<img id="export-logo" src="./gdg-mark.png" alt="" hidden><canvas id="art" width="1080" height="1350" aria-label="Generated GDG collage" hidden></canvas>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="result" hidden>
+<label>Photo to edit<select id="slot"></select></label>
+<div id="photo-tools"><div class="fields"><label>Swap photo<select id="swap"></select></label><button id="featured" class="quiet" type="button">Make featured</button></div>
+<div class="fields"><label>Horizontal crop<input id="crop-x" type="range" min="0" max="100" value="50"></label><label>Vertical crop<input id="crop-y" type="range" min="0" max="100" value="50"></label></div></div>
+<div class="actions"><button id="download" class="primary">Download PNG</button><button id="save" class="quiet">Save to history</button></div>
+<label>Social caption<textarea id="social" rows="4" maxlength="2000"></textarea></label><button class="quiet copy" data-copy="social">Copy social caption</button>
+<label>WhatsApp message<textarea id="whatsapp" rows="4" maxlength="2000"></textarea></label><button class="quiet copy" data-copy="whatsapp">Copy WhatsApp message</button>
+</div>
+</section>
+</div>
+</main>
+<dialog id="history-dialog"><div class="panel-heading"><h2>Recap history</h2><form method="dialog"><button class="quiet">Close</button></form></div><p id="history-note"></p><form id="connect" hidden><label>Team access code<input id="code" type="password" autocomplete="current-password"></label><button class="quiet">Connect to team</button></form><div id="history-items"></div></dialog>
+</body>
+</html>

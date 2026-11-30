@@ -1,0 +1,324 @@
+import { scorePixels, selectPhotos, slots, captions } from './selection.mjs';
+const $ = id => document.getElementById(id);
+const canvas = $('art');
+let photos = [];
+let chosen = [];
+let draft;
+let savedImage;
+let busy = false;
+let shared = false;
+let ai = false;
+let teamCode = sessionStorage.getItem('gdg-code') || '';
+const tell = message => $('status').textContent = message;
+const option = (value, label) => new Option(label, value);
+const dateLabel = date => new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeZone:'UTC'}).format(new Date(date + 'T00:00:00Z'));
+const auth = () => ({'X-Team-Code':teamCode, 'Content-Type':'application/json'});
+const api = path => new URL('./api/' + path, location.href);
+const readImage = src => new Promise((resolve, reject) => {
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = reject;
+  img.src = src;
+});
+function resized(img, side) {
+  const output = document.createElement('canvas');
+  const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+  output.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  output.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  output.getContext('2d').drawImage(img, 0, 0, output.width, output.height);
+  return output.toDataURL('image/jpeg', .83);
+}
+function renderPhotos() {
+  $('photos').replaceChildren(...photos.map(photo => {
+    const item = document.createElement('div');
+    item.className = 'thumb';
+    const img = document.createElement('img');
+    img.src = photo.thumb;
+    img.alt = photo.name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.textContent = 'x';
+    remove.ariaLabel = 'Remove ' + photo.name;
+    remove.disabled = busy;
+    remove.onclick = () => {
+      photos = photos.filter(current => current !== photo);
+      URL.revokeObjectURL(photo.url);
+      renderPhotos();
+      if (draft && !savedImage) controls();
+    };
+    item.append(img, remove);
+    return item;
+  }));
+  $('photo-count').textContent = photos.length ? `${photos.length} photos added` : 'Add at least 4 photos for a full collage.';
+}
+function setBusy(value) {
+  busy = value;
+  $('files').disabled = value;
+  $('generate').disabled = value;
+  $('generate').textContent = value ? 'Working.' : 'Generate recap';
+  renderPhotos();
+}
+async function addPhotos(files) {
+  if (busy) return;
+  setBusy(true);
+  let skipped = 0;
+  try {
+    for (const file of files) {
+      if (photos.length >= 60 || file.size > 30 * 1024 * 1024) { skipped++; continue; }
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await readImage(url);
+        const sample = document.createElement('canvas');
+        sample.width = sample.height = 24;
+        const context = sample.getContext('2d', {willReadFrequently:true});
+        context.drawImage(img, 0, 0, 24, 24);
+        const score = scorePixels(context.getImageData(0, 0, 24, 24).data, 24, 24);
+        photos.push({id:crypto.randomUUID(), name:file.name, img, url, thumb:resized(img, 360), ...score});
+      } catch {
+        URL.revokeObjectURL(url);
+        skipped++;
+      }
+    }
+    tell(skipped ? `Skipped ${skipped} files. Add up to 60 browser-supported photos, 30 MB each.` : '');
+  } finally { setBusy(false); }
+}
+$('files').onchange = event => {
+  addPhotos(Array.from(event.target.files));
+  event.target.value = '';
+};
+$('drop').ondragover = event => { event.preventDefault(); $('drop').classList.add('drag'); };
+$('drop').ondragleave = () => $('drop').classList.remove('drag');
+$('drop').ondrop = event => {
+  event.preventDefault();
+  $('drop').classList.remove('drag');
+  addPhotos(Array.from(event.dataTransfer.files));
+};
+function draw() {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 1080, 1350);
+  if (savedImage) { ctx.drawImage(savedImage, 0, 0, 1080, 1350); return; }
+  slots(chosen.length).forEach(([x,y,w,h], index) => {
+    const {photo, cropX, cropY} = chosen[index];
+    const img = photo.img;
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const width = w / scale;
+    const height = h / scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x,y,w,h,16);
+    ctx.clip();
+    ctx.drawImage(img, (img.naturalWidth-width)*cropX/100, (img.naturalHeight-height)*cropY/100, width,height,x,y,w,h);
+    ctx.restore();
+  });
+  ['#4285f4','#ea4335','#fbbc04','#34a853'].forEach((color,index) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(36 + 255 * index, 1114, 243, 7);
+  });
+  ctx.fillStyle = '#202124';
+  ctx.font = 'bold 52px Arial';
+  const words = draft.title.split(/\s+/);
+  const lines = words.reduce((rows, word) => {
+    const last = rows.at(-1);
+    if (last && ctx.measureText(last + ' ' + word).width <= 1008) rows[rows.length-1] += ' ' + word;
+    else rows.push(word);
+    return rows;
+  }, []);
+  if (lines.length > 2) {
+    ctx.font = 'bold 40px Arial';
+    ctx.fillText(draft.title, 36, 1198, 1008);
+  } else lines.forEach((line, index) => ctx.fillText(line, 36, 1186 + index*57, 1008));
+  ctx.fillStyle = '#3c4043';
+  ctx.font = '26px Arial';
+  const logo = $('export-logo');
+  const hasLogo = logo.complete && logo.naturalWidth > 0;
+  if (hasLogo) ctx.drawImage(logo,36,1261,66,66);
+  ctx.fillText('GDG  /  SESSION RECAP',hasLogo ? 113 : 36,1306);
+  ctx.textAlign = 'right';
+  ctx.fillText(dateLabel(draft.date),1044,1306);
+  ctx.textAlign = 'left';
+}
+$('export-logo').addEventListener('load', () => { if (draft && !savedImage) draw(); });
+function controls(reset = false) {
+  const index = reset ? 0 : Number($('slot').value);
+  $('slot').replaceChildren(...chosen.map(({photo}, i) => option(i, (i ? `Photo ${i+1}` : 'Featured') + ' � ' + photo.name)));
+  $('slot').value = index;
+  if (!chosen[index]) return;
+  $('swap').replaceChildren(option('', 'Choose a replacement'), ...photos.filter(photo => !chosen.some(slot => slot.photo === photo)).map(photo => option(photo.id,photo.name)));
+  $('swap').disabled = $('swap').options.length === 1 || busy;
+  $('featured').disabled = index === 0;
+  $('crop-x').value = chosen[index].cropX;
+  $('crop-y').value = chosen[index].cropY;
+}
+function show(result) {
+  $('empty').hidden = true;
+  canvas.hidden = false;
+  $('result').hidden = false;
+  $('slot').parentElement.hidden = $('photo-tools').hidden = Boolean(savedImage);
+  $('badge').textContent = savedImage ? 'Saved recap' : `${chosen.length}-photo collage`;
+  $('social').value = result.social;
+  $('whatsapp').value = result.whatsapp;
+  controls(true);
+  draw();
+}
+const makeSlot = photo => ({photo,cropX:50,cropY:50});
+$('slot').onchange = () => controls();
+$('swap').onchange = event => {
+  const photo = photos.find(entry => entry.id === event.target.value);
+  if (!photo) return;
+  chosen[Number($('slot').value)] = makeSlot(photo);
+  controls();
+  draw();
+};
+$('featured').onclick = () => {
+  const index = Number($('slot').value);
+  [chosen[0], chosen[index]] = [chosen[index], chosen[0]];
+  controls(true);
+  draw();
+};
+for (const [id, key] of [['crop-x','cropX'], ['crop-y','cropY']]) {
+  $(id).oninput = event => { chosen[Number($('slot').value)][key] = Number(event.target.value); draw(); };
+}
+$('session').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  const details = Object.fromEntries(['title','date','author','highlight','resource'].map(id => [id,$(id).value.trim()]));
+  if (!details.title || !photos.length) { tell('Enter a session name and add at least one photo.'); return; }
+  if (details.resource && !/^https?:\/\//i.test(details.resource)) { tell('Use an HTTPS or HTTP resources link.'); return; }
+  setBusy(true);
+  let selection = selectPhotos(photos,$('count').value);
+  let copy = captions(details);
+  let note = '';
+  if (ai && teamCode && $('use-ai').checked) {
+    try {
+      const candidates = selectPhotos(photos, Math.min(24, photos.length));
+      const response = await fetch(api('generate'), {method:'POST',headers:auth(),body:JSON.stringify({
+        details, count:selection.length, photos:candidates.map(photo => ({id:photo.id,image:photo.thumb}))
+      })});
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      const picked = result.ids.map(id => candidates.find(photo => photo.id === id));
+      if (picked.length !== selection.length || picked.includes(undefined) || new Set(picked).size !== picked.length) throw Error();
+      selection = picked;
+      copy = {social:result.social, whatsapp:result.whatsapp};
+    } catch { note = 'GPT was unavailable. The recap uses the built-in photo selector and captions.'; }
+  }
+  draft = details;
+  chosen = selection.map(makeSlot);
+  savedImage = undefined;
+  setBusy(false);
+  show(copy);
+  tell(note || (chosen.length < 4 ? 'Add more photos and regenerate for a four- or five-photo collage.' : ''));
+};
+const filename = () => draft.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'gdg-recap';
+$('download').onclick = () => canvas.toBlob(blob => {
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename() + '.png';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}, 'image/png');
+document.querySelectorAll('[data-copy]').forEach(button => button.onclick = async () => {
+  const field = $(button.dataset.copy);
+  try { await navigator.clipboard.writeText(field.value); tell('Copied.'); }
+  catch { field.focus(); field.select(); tell('Text selected. Use your device's copy command.'); }
+});
+const db = new Promise((resolve,reject) => {
+  const request = indexedDB.open('gdg-recap-studio',1);
+  request.onupgradeneeded = () => request.result.createObjectStore('recaps',{keyPath:'id'});
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+db.catch(() => {});
+async function local(method, value) {
+  const connection = await db;
+  return new Promise((resolve,reject) => {
+    const tx = connection.transaction('recaps', method === 'put' ? 'readwrite' : 'readonly');
+    const request = tx.objectStore('recaps')[method](...(value === undefined ? [] : [value]));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+}
+$('save').onclick = async () => {
+  const button = $('save');
+  button.disabled = true;
+  const record = {...draft,id:crypto.randomUUID(),savedAt:new Date().toISOString(),
+    image:canvas.toDataURL('image/jpeg',.91), social:$('social').value, whatsapp:$('whatsapp').value,
+    selected:savedImage ? draft.selected : chosen.map(({photo}) => photo.name) };
+  try {
+    if (shared && teamCode) {
+      const response = await fetch(api('recaps'),{method:'POST',headers:auth(),body:JSON.stringify(record)});
+      if (!response.ok) throw Error();
+      tell('Saved to team history.');
+    } else { await local('put',record); tell('Saved to history on this device.'); }
+  } catch { tell('Could not save this recap. Your preview is still available to download.'); }
+  finally { button.disabled = false; }
+};
+async function loadHistory() {
+  const note = $('history-note');
+  $('history-items').replaceChildren();
+  $('connect').hidden = !shared;
+  note.textContent = 'Loading recaps.';
+  try {
+    let records;
+    if (teamCode && shared) {
+      const response = await fetch(api('recaps'),{headers:auth()});
+      if (response.status === 401) { note.textContent = 'Enter a valid team access code.'; return; }
+      if (!response.ok) throw Error();
+      records = await response.json();
+      note.textContent = 'Showing team recaps.';
+    } else {
+      records = await local('getAll');
+      note.textContent = shared ? 'Showing this device's recaps. Connect to see the team history.' : 'Showing recaps saved on this device.';
+    }
+    if (!records.length) note.textContent += ' No recaps saved yet.';
+    records.sort((a,b) => b.savedAt.localeCompare(a.savedAt)).forEach(record => {
+      const button = document.createElement('button');
+      button.className = 'quiet history-entry';
+      const img = document.createElement('img');
+      img.alt = '';
+      if (record.image) img.src = record.image;
+      const label = document.createElement('strong');
+      label.textContent = record.title;
+      const detail = document.createElement('span');
+      detail.textContent = [dateLabel(record.date), record.author, record.selected?.join(', ')].filter(Boolean).join(' � ');
+      label.append(detail);
+      if (record.image) button.append(img); else button.classList.add('text-only');
+      button.append(label);
+      button.onclick = async () => {
+        try {
+          let entry = record;
+          if (record.key) {
+            const response = await fetch(api(record.key), {headers:auth()});
+            if (!response.ok) throw Error();
+            entry = await response.json();
+          }
+          savedImage = await readImage(entry.image);
+          draft = entry;
+          chosen = [];
+          show(entry);
+          $('history-dialog').close();
+          tell('');
+        } catch { note.textContent = 'This saved image could not be opened.'; }
+      };
+      $('history-items').append(button);
+    });
+  } catch { note.textContent = 'Recap history could not be loaded.'; }
+}
+$('history').onclick = () => { $('history-dialog').showModal(); loadHistory(); };
+$('connect').onsubmit = event => {
+  event.preventDefault();
+  teamCode = $('code').value.trim();
+  sessionStorage.setItem('gdg-code',teamCode);
+  $('code').value = '';
+  $('ai-label').hidden = !(ai && teamCode);
+  loadHistory();
+};
+fetch(api('status')).then(response => response.ok ? response.json() : {}).then(settings => {
+  shared = settings.shared === true;
+  ai = settings.ai === true;
+  $('ai-label').hidden = !(ai && teamCode);
+}).catch(() => {});
+
