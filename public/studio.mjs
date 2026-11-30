@@ -94,6 +94,12 @@ $('drop').ondrop = event => {
   addPhotos(Array.from(event.dataTransfer.files));
 };
 function draw() {
+  const frame = canvas.parentElement;
+  const thumbnail = !savedImage && chosen[0]?.photo.thumb;
+  const backdrop = thumbnail ? `url("${thumbnail}")` : 'none';
+  if (frame.style.getPropertyValue('--stage-image') !== backdrop) {
+    frame.style.setProperty('--stage-image', backdrop);
+  }
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, 1080, 1350);
@@ -155,7 +161,10 @@ function show(result) {
   $('empty').hidden = true;
   canvas.hidden = false;
   $('result').hidden = false;
-  $('slot').parentElement.hidden = $('photo-tools').hidden = Boolean(savedImage);
+  const editing = !savedImage;
+  $('photo-editor').hidden = !editing;
+  $('editor-layout').classList.toggle('is-editing', editing);
+  document.querySelector('.workspace').classList.toggle('has-editor', editing);
   $('badge').textContent = savedImage ? 'Saved recap' : `${chosen.length}-photo collage`;
   $('social').value = result.social;
   $('whatsapp').value = result.whatsapp;
@@ -229,6 +238,9 @@ $('session').onsubmit = async event => {
   savedImage = undefined;
   setBusy(false);
   show(copy);
+  const preview = $('preview-heading');
+  const top = preview.getBoundingClientRect().top;
+  if (top < 0 || top > window.innerHeight / 3) preview.scrollIntoView({block:'start'});
   tell(note || (chosen.length < 4 ? 'Add more photos and regenerate for a four- or five-photo collage.' : ''));
 };
 const filename = () => draft.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'') || 'gdg-recap';
