@@ -40,6 +40,6 @@ export function slots(size) {
 export function captions({title, highlight, resource}) {
   return {
     social: [`A look back at ${title} with GDG.`, highlight, 'Thanks to everyone who joined us!', resource && `Session resources: ${resource}`].filter(Boolean).join('\n\n'),
-    whatsapp: [`?? Here's the recap from ${title}!`, highlight, 'Thanks for joining us.', resource && `Resources: ${resource}`].filter(Boolean).join('\n')
+    whatsapp: [`📸 Here’s the recap from ${title}!`, highlight, 'Thanks for joining us.', resource && `Resources: ${resource}`].filter(Boolean).join('\n')
   };
 }

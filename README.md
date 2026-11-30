@@ -1,6 +1,6 @@
 # GDG Recap Studio
 
-Upload a session album, generate a four- or five-photo collage, adjust the chosen photos, and download a 1080 x 1350 PNG. The app also produces editable social and WhatsApp copy.
+Upload a session album, generate a four- or five-photo collage, adjust the chosen photos, and download a 1080 × 1350 PNG. The app also produces editable social and WhatsApp copy.
 
 ## Windows executable
 

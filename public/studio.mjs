@@ -37,7 +37,7 @@ function renderPhotos() {
     img.alt = photo.name;
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.textContent = 'x';
+    remove.textContent = '×';
     remove.ariaLabel = 'Remove ' + photo.name;
     remove.disabled = busy;
     remove.onclick = () => {
@@ -55,7 +55,7 @@ function setBusy(value) {
   busy = value;
   $('files').disabled = value;
   $('generate').disabled = value;
-  $('generate').textContent = value ? 'Working.' : 'Generate recap';
+  $('generate').textContent = value ? 'Working…' : 'Generate recap';
   renderPhotos();
 }
 async function addPhotos(files) {
@@ -141,7 +141,7 @@ function draw() {
 $('export-logo').addEventListener('load', () => { if (draft && !savedImage) draw(); });
 function controls(reset = false) {
   const index = reset ? 0 : Number($('slot').value);
-  $('slot').replaceChildren(...chosen.map(({photo}, i) => option(i, (i ? `Photo ${i+1}` : 'Featured') + ' � ' + photo.name)));
+  $('slot').replaceChildren(...chosen.map(({photo}, i) => option(i, (i ? `Photo ${i+1}` : 'Featured') + ' · ' + photo.name)));
   $('slot').value = index;
   if (!chosen[index]) return;
   $('swap').replaceChildren(option('', 'Choose a replacement'), ...photos.filter(photo => !chosen.some(slot => slot.photo === photo)).map(photo => option(photo.id,photo.name)));
@@ -223,7 +223,7 @@ $('download').onclick = () => canvas.toBlob(blob => {
 document.querySelectorAll('[data-copy]').forEach(button => button.onclick = async () => {
   const field = $(button.dataset.copy);
   try { await navigator.clipboard.writeText(field.value); tell('Copied.'); }
-  catch { field.focus(); field.select(); tell('Text selected. Use your device's copy command.'); }
+  catch { field.focus(); field.select(); tell('Text selected. Use your device’s copy command.'); }
 });
 const db = new Promise((resolve,reject) => {
   const request = indexedDB.open('gdg-recap-studio',1);
@@ -260,7 +260,7 @@ async function loadHistory() {
   const note = $('history-note');
   $('history-items').replaceChildren();
   $('connect').hidden = !shared;
-  note.textContent = 'Loading recaps.';
+  note.textContent = 'Loading recaps…';
   try {
     let records;
     if (teamCode && shared) {
@@ -271,7 +271,7 @@ async function loadHistory() {
       note.textContent = 'Showing team recaps.';
     } else {
       records = await local('getAll');
-      note.textContent = shared ? 'Showing this device's recaps. Connect to see the team history.' : 'Showing recaps saved on this device.';
+      note.textContent = shared ? 'Showing this device’s recaps. Connect to see the team history.' : 'Showing recaps saved on this device.';
     }
     if (!records.length) note.textContent += ' No recaps saved yet.';
     records.sort((a,b) => b.savedAt.localeCompare(a.savedAt)).forEach(record => {
@@ -283,7 +283,7 @@ async function loadHistory() {
       const label = document.createElement('strong');
       label.textContent = record.title;
       const detail = document.createElement('span');
-      detail.textContent = [dateLabel(record.date), record.author, record.selected?.join(', ')].filter(Boolean).join(' � ');
+      detail.textContent = [dateLabel(record.date), record.author, record.selected?.join(', ')].filter(Boolean).join(' · ');
       label.append(detail);
       if (record.image) button.append(img); else button.classList.add('text-only');
       button.append(label);
