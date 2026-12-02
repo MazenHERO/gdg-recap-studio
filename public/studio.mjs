@@ -1,4 +1,4 @@
-import { scorePixels, selectPhotos, slots, captions, cropWindow } from './selection.mjs?v=1.0.4';
+import { scorePixels, selectPhotos, slots, captions, cropWindow } from './selection.mjs?v=1.0.5';
 const $ = id => document.getElementById(id);
 const canvas = $('art');
 const staging = document.createElement('canvas');
@@ -15,6 +15,51 @@ let ai = false;
 let teamCode = '';
 try { teamCode = sessionStorage.getItem('gdg-code') || ''; } catch {}
 const tell = message => $('status').textContent = message;
+function themePreference(key, value) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    return localStorage.getItem(key) === 'dark' ? 'dark' : 'light';
+  } catch { return 'light'; }
+}
+const appTheme = $('app-theme');
+function applyAppTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#101827' : '#f6f8fc';
+  if (appTheme) appTheme.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+}
+applyAppTheme(themePreference('gdg-app-theme'));
+appTheme?.addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyAppTheme(theme);
+  themePreference('gdg-app-theme', theme);
+});
+
+const collageTheme = $('collage-theme');
+let exportTheme = themePreference('gdg-collage-theme');
+function syncCollageTheme() {
+  if (!collageTheme) return;
+  collageTheme.querySelector('input[value="' + exportTheme + '"]').checked = true;
+}
+syncCollageTheme();
+collageTheme?.addEventListener('change', event => {
+  if (event.target.name !== 'collage-theme-choice') return;
+  const theme = event.target.value;
+  if (draft && !savedImage) {
+    const details = {...draft, collageTheme:theme};
+    try {
+      paint(details, chosen);
+      present(chosen);
+      draft = details;
+      tell('');
+    } catch {
+      syncCollageTheme();
+      tell('Could not change the collage theme. Your previous preview is still available.');
+      return;
+    }
+  }
+  exportTheme = theme;
+  themePreference('gdg-collage-theme', theme);
+});
 function generationStatus(message, error = false) {
   const status = $('generate-status');
   if (!status) return tell(message);
@@ -123,7 +168,8 @@ function paint(details, tiles, image) {
   const ctx = staging.getContext('2d');
   if (!ctx) throw new Error('Canvas is unavailable');
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#fff';
+  const dark = details.collageTheme === 'dark';
+  ctx.fillStyle = dark ? '#101827' : '#fff';
   ctx.fillRect(0, 0, 1080, 1350);
   if (image) { ctx.drawImage(image, 0, 0, 1080, 1350); return; }
   slots(tiles.length).forEach(([x,y,w,h], index) => {
@@ -143,7 +189,7 @@ function paint(details, tiles, image) {
     ctx.fillStyle = color;
     ctx.fillRect(36 + 255 * index, 1114, 243, 7);
   });
-  ctx.fillStyle = '#202124';
+  ctx.fillStyle = dark ? '#f5f8ff' : '#202124';
   ctx.font = 'bold 52px Arial';
   const words = details.title.split(/\s+/);
   const lines = words.reduce((rows, word) => {
@@ -156,11 +202,21 @@ function paint(details, tiles, image) {
     ctx.font = 'bold 40px Arial';
     ctx.fillText(details.title, 36, 1198, 1008);
   } else lines.forEach((line, index) => ctx.fillText(line, 36, 1186 + index*57, 1008));
-  ctx.fillStyle = '#3c4043';
+  ctx.fillStyle = dark ? '#c5d4eb' : '#3c4043';
   ctx.font = '26px Arial';
   const logo = $('export-logo');
   const hasLogo = logo.complete && logo.naturalWidth > 0;
-  if (hasLogo) ctx.drawImage(logo,36,1261,66,66);
+  if (hasLogo) {
+    if (dark) {
+      ctx.save();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(69,1294,33,0,Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.drawImage(logo,36,1261,66,66);
+  }
   ctx.fillText('GDG  /  SESSION RECAP',hasLogo ? 113 : 36,1306);
   ctx.textAlign = 'right';
   ctx.fillText(dateLabel(details.date),1044,1306);
@@ -243,6 +299,7 @@ function show(result, details, tiles, image) {
   document.getElementById("preview-art").hidden = false;
   $('result').hidden = false;
   const editing = !savedImage;
+  if (collageTheme) collageTheme.hidden = !editing;
   $('photo-editor').hidden = !editing;
   $('editor-layout').classList.toggle('is-editing', editing);
   document.querySelector('.workspace').classList.toggle('has-editor', editing);
@@ -326,7 +383,7 @@ $('session').onsubmit = async event => {
         copy = {social:result.social, whatsapp:result.whatsapp};
       } catch { note = 'GPT was unavailable. The recap uses the built-in photo selector and captions.'; }
     }
-    show(copy, details, selection.map(makeSlot));
+    show(copy, {...details, collageTheme:exportTheme}, selection.map(makeSlot));
     generationStatus('');
     const preview = $('preview-heading');
     const top = preview.getBoundingClientRect().top;
