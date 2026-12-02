@@ -67,17 +67,17 @@ jobs:
           pattern: GDG-Recap-Studio-*
           merge-multiple: true
           path: release
-      - name: Publish v1.0.3 downloads
+      - name: Publish v1.0.4 downloads
         shell: bash
         run: |
-          if gh release view v1.0.3 >/dev/null 2>&1; then
-            echo "v1.0.3 is already published."
+          if gh release view v1.0.4 >/dev/null 2>&1; then
+            echo "v1.0.4 is already published."
             exit 0
           fi
-          gh release create v1.0.3 \
+          gh release create v1.0.4 \
             release/GDG_Recap_Studio.exe release/GDG_Recap_Studio_Android.apk \
-            --target "$GITHUB_SHA" --title "GDG Recap Studio 1.0.3" \
-            --notes "Select a photo directly in the collage by hovering on desktop or tapping on a phone, then adjust it with the crop and zoom sliders. Download the Windows EXE or Android APK (Android 7.0+). If Android reports a signing conflict with the previous APK, save any recaps you want to keep before uninstalling the old build. Uninstalling removes local history."
+            --target "$GITHUB_SHA" --title "GDG Recap Studio 1.0.4" \
+            --notes "Keep photos, details and the last preview when generation fails. Reopen the studio to recover your local draft. Updated palette based on GDG chapter assets. Download the Windows EXE or Android APK (Android 7.0+). If Android reports a signing conflict with the previous APK, save any recaps you want to keep before uninstalling the old build. Uninstalling removes local history."
   deploy:
     needs: check
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CLOUDFLARE_DEPLOY == 'true'

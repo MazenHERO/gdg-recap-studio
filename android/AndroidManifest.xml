@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.gdg.recapstudio" android:versionCode="4" android:versionName="1.0.3">
+    package="org.gdg.recapstudio" android:versionCode="5" android:versionName="1.0.4">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <application android:label="GDG Recap Studio" android:icon="@drawable/gdg_mark"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"

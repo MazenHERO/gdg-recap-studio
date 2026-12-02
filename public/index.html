@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14111d">
+<meta name="theme-color" content="#f6f8fc">
 <title>GDG Recap Studio</title><link rel="icon" href="./gdg-mark.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./studio.css">
-<script type="module" src="./studio.mjs"></script>
+<link rel="stylesheet" href="./studio.css?v=1.0.4">
+<script type="module" src="./studio.mjs?v=1.0.4"></script>
 </head>
 <body>
 <header><a class="brand" href="./"><img class="mark" src="./gdg-mark.png" alt=""> GDG <span>Recap Studio</span></a><button id="history" class="quiet">Recap history</button></header>
@@ -17,17 +17,19 @@
 <div class="workspace">
 <section class="panel input-panel" aria-labelledby="session-heading">
 <h2 id="session-heading">Session details</h2>
-<form id="session">
+<form id="session" method="dialog">
 <label>Session name<input id="title" required maxlength="85" placeholder="e.g. Build with Docker"></label>
 <div class="fields"><label>Session date<input id="date" type="date" required></label><label>Your name<input id="author" maxlength="60" placeholder="Optional"></label></div>
 <label>Session highlight<input id="highlight" maxlength="220" placeholder="What did attendees do or learn?"></label>
 <label>Slides or resources link<input id="resource" type="url" maxlength="450" placeholder="Optional"></label>
-<div class="upload" id="drop"><label for="files"><span class="upload-icon" aria-hidden="true">＋</span><strong>Add session photos</strong><span>Choose files or drop them here</span></label><input id="files" type="file" accept="image/*" multiple aria-label="Add session photos"></div>
+<div class="upload" id="drop"><label for="files"><span class="upload-icon" aria-hidden="true">＋</span><strong>Add session photos</strong><span>Choose files or drop them here</span></label><input id="files" type="file" disabled accept="image/*" multiple aria-label="Add session photos"></div>
 <p id="photo-count" class="hint">Add at least 4 photos for a full collage.</p>
 <div id="photos" class="photos"></div>
 <label>Collage size<select id="count"><option value="auto">Auto · 4 or 5 photos</option><option value="4">4 photos</option><option value="5">5 photos</option></select></label>
 <label class="check" id="ai-label" hidden><input type="checkbox" id="use-ai"> Use GPT to select photos and draft copy</label>
-<button class="primary" id="generate">Generate recap</button>
+<button class="primary" id="generate" disabled>Generate recap</button>
+<p id="generate-status" class="hint" role="status" aria-live="polite">Starting the studio...</p>
+<p id="recovery-status" class="hint" role="status"></p>
 </form>
 </section>
 <section class="panel preview-panel" aria-labelledby="preview-heading">

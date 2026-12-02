@@ -1,6 +1,6 @@
-const VERSION = 'gdg-recap-web-3';
+const VERSION = 'gdg-recap-web-4';
 const assets = [
-  './', './index.html', './studio.css', './studio.mjs', './selection.mjs',
+  './', './index.html', './studio.css?v=1.0.4', './studio.mjs?v=1.0.4', './selection.mjs?v=1.0.4',
   './gdg-mark.png', './apple-touch-icon.png', './manifest.webmanifest'
 ];
 
