@@ -7,11 +7,11 @@
 <title>GDG Recap Studio</title><link rel="icon" href="./gdg-mark.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="stylesheet" href="./studio.css?v=1.0.5">
-<script type="module" src="./studio.mjs?v=1.0.5"></script>
+<link rel="stylesheet" href="./studio.css?v=1.0.6">
+<script type="module" src="./studio.mjs?v=1.0.6"></script>
 </head>
 <body>
-<header><a class="brand" href="./"><img class="mark" src="./gdg-mark.png" alt=""> GDG <span>Recap Studio</span></a><div class="header-actions"><button id="app-theme" class="quiet" type="button">Dark mode</button><button id="history" class="quiet" type="button">Recap history</button></div></header>
+<header><a class="brand" href="./"><img class="mark" src="./gdg-mark.png" alt=""> GDG <span>Recap Studio</span></a><div class="header-actions"><button id="app-theme" class="quiet theme-icon" type="button" aria-label="Switch studio to dark mode" title="Switch studio to dark mode"><span class="theme-moon" aria-hidden="true">&#9789;</span><span class="theme-sun" aria-hidden="true">&#9728;&#65038;</span></button><button id="history" class="quiet" type="button">Recap history</button></div></header>
 <main>
 <section class="intro"><div class="spectrum" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>Make a session recap.</h1><p>Upload the session album and turn its best moments into one branded collage.</p></section>
 <div class="workspace">
@@ -33,12 +33,8 @@
 </form>
 </section>
 <section class="panel preview-panel" aria-labelledby="preview-heading">
-<div class="panel-heading"><h2 id="preview-heading">Recap preview</h2><span id="badge">Awaiting photos</span></div>
-<fieldset class="collage-theme" id="collage-theme">
-  <legend>Collage theme</legend>
-  <label><input type="radio" name="collage-theme-choice" value="light" checked><span>Light</span></label>
-  <label><input type="radio" name="collage-theme-choice" value="dark"><span>Dark</span></label>
-</fieldset>
+<div class="panel-heading"><h2 id="preview-heading">Recap preview</h2><div class="preview-actions"><span id="badge">Awaiting photos</span><button id="collage-theme" class="quiet theme-icon" type="button" aria-label="Switch collage to dark mode" title="Switch collage to dark mode"><span class="theme-moon" aria-hidden="true">&#9789;</span><span class="theme-sun" aria-hidden="true">&#9728;&#65038;</span></button></div></div>
+
 <div id="editor-layout" class="editor-layout">
 <div class="canvas-frame">
 <div id="empty"><div class="mock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong>Your collage will appear here</strong><span>Review the photos and captions before sharing.</span></div>

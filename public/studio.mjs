@@ -1,4 +1,4 @@
-import { scorePixels, selectPhotos, slots, captions, cropWindow } from './selection.mjs?v=1.0.5';
+import { scorePixels, selectPhotos, slots, captions, cropWindow } from './selection.mjs?v=1.0.6';
 const $ = id => document.getElementById(id);
 const canvas = $('art');
 const staging = document.createElement('canvas');
@@ -21,11 +21,19 @@ function themePreference(key, value) {
     return localStorage.getItem(key) === 'dark' ? 'dark' : 'light';
   } catch { return 'light'; }
 }
+function updateThemeIcon(button, theme, surface) {
+  if (!button) return;
+  const next = theme === 'dark' ? 'light' : 'dark';
+  const label = 'Switch ' + surface + ' to ' + next + ' mode';
+  button.dataset.mode = theme;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
 const appTheme = $('app-theme');
 function applyAppTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#101827' : '#f6f8fc';
-  if (appTheme) appTheme.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  updateThemeIcon(appTheme, theme, 'studio');
 }
 applyAppTheme(themePreference('gdg-app-theme'));
 appTheme?.addEventListener('click', () => {
@@ -36,14 +44,9 @@ appTheme?.addEventListener('click', () => {
 
 const collageTheme = $('collage-theme');
 let exportTheme = themePreference('gdg-collage-theme');
-function syncCollageTheme() {
-  if (!collageTheme) return;
-  collageTheme.querySelector('input[value="' + exportTheme + '"]').checked = true;
-}
-syncCollageTheme();
-collageTheme?.addEventListener('change', event => {
-  if (event.target.name !== 'collage-theme-choice') return;
-  const theme = event.target.value;
+updateThemeIcon(collageTheme, exportTheme, 'collage');
+collageTheme?.addEventListener('click', () => {
+  const theme = exportTheme === 'dark' ? 'light' : 'dark';
   if (draft && !savedImage) {
     const details = {...draft, collageTheme:theme};
     try {
@@ -52,12 +55,12 @@ collageTheme?.addEventListener('change', event => {
       draft = details;
       tell('');
     } catch {
-      syncCollageTheme();
       tell('Could not change the collage theme. Your previous preview is still available.');
       return;
     }
   }
   exportTheme = theme;
+  updateThemeIcon(collageTheme, theme, 'collage');
   themePreference('gdg-collage-theme', theme);
 });
 function generationStatus(message, error = false) {

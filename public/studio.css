@@ -110,8 +110,8 @@ h2 { margin: 0; font-size: 1.32rem; letter-spacing: -.035em; }
 }
 .panel-heading, .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .actions { justify-content: flex-start; flex-wrap: wrap; margin: 16px 0; }
-.panel-heading span, .hint, #status, #history-note { color: var(--muted); font-size: .9rem; }
-.panel-heading span { padding: 4px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--subtle); text-align: center; }
+.panel-heading #badge, .hint, #status, #history-note { color: var(--muted); font-size: .9rem; }
+.panel-heading #badge { padding: 4px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--subtle); text-align: center; }
 #preview-heading { scroll-margin-top: 12px; }
 label { display: grid; gap: 5px; margin: 12px 0; font-size: .92rem; font-weight: 600; }
 input, select, textarea, button { font: inherit; }
@@ -252,23 +252,19 @@ dialog::backdrop { background: #172a457a; backdrop-filter: blur(6px); }
 
 .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .header-actions button { white-space: nowrap; }
-.collage-theme {
-  min-width: 0;
-  display: inline-flex;
-  gap: 3px;
-  padding: 4px;
-  margin: 10px 0 0;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--subtle);
+.preview-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
+.theme-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--accent);
 }
-.collage-theme legend { padding: 0 5px; color: var(--muted); font-weight: 600; font-size: .86rem; }
-.collage-theme label { position: relative; margin: 0; cursor: pointer; }
-.collage-theme input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.collage-theme span { padding: 4px 12px; border: 1px solid transparent; border-radius: 7px; }
-.collage-theme input:checked + span { background: var(--field); border-color: var(--line); color: var(--accent); }
-.collage-theme input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
-
+.theme-icon span { font: 25px/1 "Segoe UI Symbol", "Apple Symbols", sans-serif; }
+.theme-icon .theme-sun, .theme-icon[data-mode=dark] .theme-moon { display: none; }
+.theme-icon[data-mode=dark] .theme-sun { display: block; }
 select option { color: var(--ink); background: var(--field); }
 @supports (appearance: base-select) and selector(::picker(select)) {
   select, select::picker(select) { appearance: base-select; }
@@ -280,4 +276,5 @@ select option { color: var(--ink); background: var(--field); }
   header { flex-wrap: wrap; }
   .header-actions { margin-left: auto; }
   .header-actions button { font-size: .9rem; }
+  .header-actions .theme-icon { padding: 0; }
 }
